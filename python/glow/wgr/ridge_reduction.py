@@ -14,7 +14,6 @@
 
 from .ridge_udfs import *
 from .model_functions import _is_binary, _prepare_covariates, _prepare_labels_and_warn, _check_model
-from nptyping import Float, NDArray, Shape
 import pandas as pd
 from pyspark.sql import DataFrame, Row
 import pyspark.sql.functions as f
@@ -101,7 +100,7 @@ class RidgeReduction:
         self._alphas = generate_alphas(
             self.block_df) if len(alphas) == 0 else create_alpha_dict(alphas)
 
-    def get_alphas(self) -> Dict[str, Float]:
+    def get_alphas(self) -> Dict[str, np.float64]:
         return self._alphas
 
     def is_binary(self) -> bool:

@@ -40,10 +40,9 @@ logistic_reduced_matrix_struct = StructType([
 
 @typechecked
 def map_irls_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: pd.DataFrame,
-                 sample_blocks: Dict[str,
-                                     List[str]], covdf: pd.DataFrame, beta_cov_dict: Dict[str,
-                                                                                          NDArray],
-                 maskdf: pd.DataFrame, alphas: Dict[str, Float]) -> pd.DataFrame:
+                 sample_blocks: Dict[str, List[str]], covdf: pd.DataFrame,
+                 beta_cov_dict: Dict[str, np.ndarray], maskdf: pd.DataFrame,
+                 alphas: Dict[str, np.float64]) -> pd.DataFrame:
     """
     This function constructs matrices X and Y, and computes transpose(X)*diag(p(1-p)*X, beta, and transpose(X)*Y, by
     fitting a logistic model logit(p(Y|X)) ~ X*beta.
@@ -74,7 +73,7 @@ def map_irls_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf:
         labeldf : Pandas DataFrame containing label values (i. e., the Y in the normal equation above).
         sample_index : sample_index: dict containing a mapping of sample_block ID to a list of corresponding sample IDs
         covdf : Pandas DataFrame containing covariates that should be included with every block X above (can be empty).
-        beta_cov_dict : dict of [label: str, beta: NDArray[Any, Float]] that maps each label to the covariate parameter
+        beta_cov_dict : dict of [label: str, beta: npt.NDArray[np.float64]] that maps each label to the covariate parameter
             values estimated from the entire population.
         maskdf : Pandas DataFrame mirroring labeldf containing Boolean values flagging samples with missing labels as
             True and others as False.
@@ -196,7 +195,7 @@ def reduce_irls_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame) -> pd
 
 @typechecked
 def solve_irls_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: pd.DataFrame,
-                   alphas: Dict[str, Float], covdf: pd.DataFrame) -> pd.DataFrame:
+                   alphas: Dict[str, np.float64], covdf: pd.DataFrame) -> pd.DataFrame:
     """
     This function assembles the matrices XtGX, XtY and initial parameter guess B0 for a particular sample_block
     (where the contribution of that sample_block has been omitted) and solves the equation
@@ -262,7 +261,7 @@ def solve_irls_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeld
 @typechecked
 def apply_logistic_model(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame,
                          labeldf: pd.DataFrame, sample_blocks: Dict[str, List[str]],
-                         alphas: Dict[str, Float], covdf: pd.DataFrame) -> pd.DataFrame:
+                         alphas: Dict[str, np.float64], covdf: pd.DataFrame) -> pd.DataFrame:
     """
     This function takes a block X and a coefficient matrix B, performs the multiplication X*B, and returns sigmoid(X*B),
     representing the output of the logistic model p(y|X) = sigmoid(XB).
@@ -315,7 +314,7 @@ def apply_logistic_model(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame,
     n_cols = len(pdf[~pdf['values'].isnull()])
     cov_matrix = slice_label_rows(covdf, 'all', sample_list, np.array([]))
     X = assemble_block(n_rows, n_cols, pdf[~pdf['values'].isnull()], cov_matrix, np.array([]))
-    B = np.row_stack(pdf['coefficients'].array)
+    B = np.vstack(pdf['coefficients'].array)
     XB = X @ B
     P = sigmoid(XB)
     alpha_names = sorted(alphas.keys())

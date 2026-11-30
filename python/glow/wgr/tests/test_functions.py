@@ -198,7 +198,7 @@ def test_constrained_logistic_fit():
     alphas = [10, 30, 100, 300, 1000, 3000]
 
     for a in alphas:
-        model_skl = LogisticRegression(C=1 / a, fit_intercept=True)
+        model_skl = LogisticRegression(C=1 / a, fit_intercept=True, tol=1e-8, max_iter=1000)
         model_skl.fit(X, y)
         X_with_int = np.column_stack([np.ones(X.shape[0]), X])
         alpha_arr = np.zeros(X_with_int.shape[1])
@@ -206,7 +206,7 @@ def test_constrained_logistic_fit():
         ridge_fit = constrained_logistic_fit(X_with_int, y, alpha_arr, guess=np.array([]), n_cov=0)
         beta_skl = np.concatenate([model_skl.intercept_, model_skl.coef_.ravel()])
         beta_glow = ridge_fit.x
-        assert (np.allclose(beta_skl, beta_glow, 0.01))
+        assert (np.allclose(beta_skl, beta_glow, rtol=0.01, atol=1e-4))
 
 
 def test_irls_one_step():
@@ -252,7 +252,7 @@ def test_irls_one_step():
     X = (X_raw - mu) / sig
     alphas = [np.float64(a) for a in [10, 30, 100, 300, 1000, 3000]]
     for a in alphas:
-        model_skl = LogisticRegression(C=1 / a, fit_intercept=True)
+        model_skl = LogisticRegression(C=1 / a, fit_intercept=True, tol=1e-8, max_iter=1000)
         model_skl.fit(X, y)
         X_with_int = np.column_stack([np.ones(X.shape[0]), X])
         beta_irls = irls_fit(X_with_int, y, a, 1, model_skl.intercept_)

@@ -3,7 +3,7 @@ import functions as fx
 import glow.gwas.log_reg as lr
 import glow.gwas.approx_firth as af
 import pandas as pd
-from nptyping import Float, NDArray, Shape
+import numpy.typing as npt
 import numpy as np
 import pytest
 from typing import Any
@@ -12,9 +12,9 @@ from typing import Any
 @dataclass
 @pytest.mark.skip(reason='Not a test')
 class TestData:
-    phenotypes: NDArray[Shape['*'], Float]
-    covariates: NDArray[Shape['*, *'], Float]
-    offset: NDArray[Shape['*'], Float]
+    phenotypes: npt.NDArray[np.float64]
+    covariates: npt.NDArray[np.float64]
+    offset: npt.NDArray[np.float64]
 
 
 def _get_test_data(use_offset, use_intercept):

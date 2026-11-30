@@ -15,7 +15,6 @@
 from .logistic_udfs import *
 from .ridge_reduction import RidgeReduction
 from .model_functions import _prepare_labels_and_warn, _prepare_covariates, _check_model, _check_cv, _is_binary
-from nptyping import Float, NDArray, Shape
 import pandas as pd
 from pyspark.sql import DataFrame
 import pyspark.sql.functions as f
@@ -109,7 +108,7 @@ class LogisticRidgeRegression:
         self._alphas = generate_alphas(
             self.reduced_block_df) if len(alphas) == 0 else create_alpha_dict(alphas)
 
-    def get_alphas(self) -> Dict[str, Float]:
+    def get_alphas(self) -> Dict[str, np.float64]:
         return self._alphas
 
     def _cache_model_cv_df(self) -> None:

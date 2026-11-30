@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from nptyping import Float, NDArray, Int32, Shape
+import numpy.typing as npt
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Union
 from pyspark.sql import Column, DataFrame
@@ -168,12 +168,12 @@ class YState:
     '''
     Keeps track of state that varies per contig
     '''
-    Y: NDArray[Shape['*, *'], Float]
-    YdotY: NDArray[(Any), Float]
+    Y: npt.NDArray[np.float64]
+    YdotY: npt.NDArray[np.float64]
 
 
-def _create_YState(Y: NDArray[Shape['*, *'], Float], phenotype_df: pd.DataFrame,
-                   offset_df: pd.DataFrame, Y_mask: NDArray[Shape['*, *'], Float], dt,
+def _create_YState(Y: npt.NDArray[np.float64], phenotype_df: pd.DataFrame, offset_df: pd.DataFrame,
+                   Y_mask: npt.NDArray[np.float64], dt,
                    contigs: Optional[List[str]]) -> Union[YState, Dict[str, YState]]:
 
     offset_type = gwas_fx._validate_offset(phenotype_df, offset_df)
@@ -188,9 +188,8 @@ def _create_YState(Y: NDArray[Shape['*, *'], Float], phenotype_df: pd.DataFrame,
     }
 
 
-def _create_one_YState(Y: NDArray[Shape['*, *'], Float], phenotype_df: pd.DataFrame,
-                       offset_df: pd.DataFrame, Y_mask: NDArray[Shape['*, *'],
-                                                                Float], dt) -> YState:
+def _create_one_YState(Y: npt.NDArray[np.float64], phenotype_df: pd.DataFrame,
+                       offset_df: pd.DataFrame, Y_mask: npt.NDArray[np.float64], dt) -> YState:
     if not offset_df.empty:
         base_Y = pd.DataFrame(Y, phenotype_df.index, phenotype_df.columns)
         # Reindex so the numpy array maintains ordering after subtracting offset
@@ -200,14 +199,12 @@ def _create_one_YState(Y: NDArray[Shape['*, *'], Float], phenotype_df: pd.DataFr
 
 
 # @typechecked -- typeguard does not support numpy array
-def _linear_regression_inner(
-        genotype_pdf: pd.DataFrame, Y_state: YState, Y_mask: NDArray[Shape['*, *'], Float],
-        Y_scale: NDArray[Shape['*'],
-                         Float], Q: NDArray[Shape['*, *'],
-                                            Float], dof: int, phenotype_names: pd.Series,
-        Y_for_verbose_output: Optional[NDArray[Shape['*, *'],
-                                               Float]], verbose_output: Optional[bool],
-        gt_indices_to_drop: Optional[NDArray[Shape['*'], Int32]]) -> pd.DataFrame:
+def _linear_regression_inner(genotype_pdf: pd.DataFrame, Y_state: YState,
+                             Y_mask: npt.NDArray[np.float64], Y_scale: npt.NDArray[np.float64],
+                             Q: npt.NDArray[np.float64], dof: int, phenotype_names: pd.Series,
+                             Y_for_verbose_output: Optional[npt.NDArray[np.float64]],
+                             verbose_output: Optional[bool],
+                             gt_indices_to_drop: Optional[npt.NDArray[np.int32]]) -> pd.DataFrame:
     '''
     Applies a linear regression model to a block of genotypes. We first project the covariates out of the
     genotype block and then perform single variate linear regression for each site.
