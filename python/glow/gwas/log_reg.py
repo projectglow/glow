@@ -6,7 +6,7 @@ from pyspark.sql import DataFrame, SparkSession
 import statsmodels.api as sm
 from dataclasses import dataclass
 from typeguard import typechecked
-from nptyping import Bool, Float, NDArray, Int32, Shape
+import numpy.typing as npt
 from scipy import stats
 import opt_einsum as oe
 from . import functions as gwas_fx
@@ -151,10 +151,10 @@ def logistic_regression(genotype_df: DataFrame,
 
 @dataclass
 class LogRegState:
-    inv_CtGammaC: NDArray[Shape['*, *, *'], Float]  # n_phenotypes x n_covariates x n_covariates
-    gamma: NDArray[Shape['*, *'], Float]  # n_samples x n_phenotypes
-    Y_res: NDArray[Shape['*, *'], Float]  # n_samples x n_phenotypes
-    firth_offset: Optional[NDArray[Shape['*, *'], Float]]  # n_samples x n_phenotypes
+    inv_CtGammaC: npt.NDArray[np.float64]  # n_phenotypes x n_covariates x n_covariates
+    gamma: npt.NDArray[np.float64]  # n_samples x n_phenotypes
+    Y_res: npt.NDArray[np.float64]  # n_samples x n_phenotypes
+    firth_offset: Optional[npt.NDArray[np.float64]]  # n_samples x n_phenotypes
 
 
 def _logistic_null_model_predictions(y, X, mask, offset):
@@ -174,7 +174,7 @@ def _logistic_null_model_predictions(y, X, mask, offset):
     return remapped_predictions
 
 
-def _prepare_one_phenotype(C: NDArray[Shape['*, *'], Float], row: pd.Series, correction: str,
+def _prepare_one_phenotype(C: npt.NDArray[np.float64], row: pd.Series, correction: str,
                            includes_intercept: bool) -> pd.Series:
     '''
     Creates the broadcasted information for one (phenotype, offset) pair. The returned series
@@ -209,7 +209,7 @@ def _pdf_to_log_reg_state(pdf: pd.DataFrame, phenotypes: pd.Series, n_covar: int
     '''
     # Ensure that the null fit state is sorted identically to the input phenotype_df
     sorted_pdf = pdf.set_index('label').reindex(phenotypes, axis='rows')
-    inv_CtGammaC = np.row_stack(sorted_pdf['inv_CtGammaC'].array).reshape(
+    inv_CtGammaC = np.vstack(sorted_pdf['inv_CtGammaC'].array).reshape(
         phenotypes.size, n_covar, n_covar)
     gamma = np.column_stack(sorted_pdf['gamma'].array)
     Y_res = np.column_stack(sorted_pdf['y_res'].array)
@@ -223,7 +223,7 @@ def _pdf_to_log_reg_state(pdf: pd.DataFrame, phenotypes: pd.Series, n_covar: int
 # @typechecked -- typeguard does not support numpy array
 def _create_log_reg_state(
         spark: SparkSession, phenotype_df: pd.DataFrame, offset_df: pd.DataFrame,
-        sql_type: DataType, C: NDArray[Shape['*, *'], Float], correction: str, add_intercept: bool,
+        sql_type: DataType, C: npt.NDArray[np.float64], correction: str, add_intercept: bool,
         contigs: Optional[List[str]]) -> Union[LogRegState, Dict[str, LogRegState]]:
     '''
     Creates the broadcasted LogRegState object (or one object per contig if LOCO offsets were provided).
@@ -275,10 +275,9 @@ def _create_log_reg_state(
     }
 
 
-def _logistic_residualize(
-        X: NDArray[Shape['*, *'], Float], C: NDArray[Shape['*, *'], Float],
-        Y_mask: NDArray[Shape['*, *'], Bool], gamma: NDArray[Shape['*, *'], Float],
-        inv_CtGammaC: NDArray[Shape['*, *'], Float]) -> NDArray[Shape['*, *'], Float]:
+def _logistic_residualize(X: npt.NDArray[np.float64], C: npt.NDArray[np.float64],
+                          Y_mask: npt.NDArray[np.bool_], gamma: npt.NDArray[np.float64],
+                          inv_CtGammaC: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     '''
     Residualize the genotype vectors given the null model predictions.
     X_res = X - C(C.T gamma C)^-1 C.T gamma X
@@ -287,12 +286,11 @@ def _logistic_residualize(
     return X[:, :, None] - X_hat
 
 
-def _logistic_regression_inner(
-        genotype_pdf: pd.DataFrame, log_reg_state: LogRegState, C: NDArray[Shape['*, *'], Float],
-        Y: NDArray[Shape['*, *'], Float], Y_mask: NDArray[Shape['*, *'], Bool],
-        Q: Optional[NDArray[Shape['*, *'], Float]], correction: str, pvalue_threshold: float,
-        phenotype_names: pd.Series, gt_indices_to_drop: Optional[NDArray[Shape['*'],
-                                                                         Int32]]) -> pd.DataFrame:
+def _logistic_regression_inner(genotype_pdf: pd.DataFrame, log_reg_state: LogRegState,
+                               C: npt.NDArray[np.float64], Y: npt.NDArray[np.float64],
+                               Y_mask: npt.NDArray[np.bool_], Q: Optional[npt.NDArray[np.float64]],
+                               correction: str, pvalue_threshold: float, phenotype_names: pd.Series,
+                               gt_indices_to_drop: Optional[npt.NDArray[np.int32]]) -> pd.DataFrame:
     '''
     Tests a block of genotypes for association with binary traits. We first residualize
     the genotypes based on the null model fit, then perform a fast score test to check for

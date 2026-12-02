@@ -70,7 +70,7 @@ def test_map_irls_eqn(spark):
     outdf = mapdf.filter(
         f'sample_block = "{test_sample_block}" AND label = "{test_label}" AND alpha_name = "{test_alpha}"'
     ).toPandas()
-    xtgx_glow = np.row_stack(outdf['xtgx'])
+    xtgx_glow = np.vstack(outdf['xtgx'])
     xty_glow = outdf['xty'].to_numpy()
     beta_glow = outdf['beta'].to_numpy()
 
@@ -107,7 +107,7 @@ def test_reduce_irls_eqn(spark):
         .orderBy('sort_key', 'header') \
         .toPandas()
 
-    xtgx_glow = np.row_stack(outdf['xtgx'])
+    xtgx_glow = np.vstack(outdf['xtgx'])
     xty_glow = outdf['xty'].to_numpy()
     beta_glow = outdf['beta'].to_numpy()
 
@@ -155,7 +155,7 @@ def test_solve_irls_eqn(spark):
         .orderBy('sort_key', 'header') \
         .toPandas()
 
-    betas_glow = np.row_stack(outdf['coefficients'])
+    betas_glow = np.vstack(outdf['coefficients'])
 
     assert (np.allclose(np.array(test_values['betas']), betas_glow))
 

@@ -30,7 +30,6 @@ setuptools.setup(name='glow.py',
                  version=version,
                  packages=setuptools.find_packages(),
                  install_requires=[
-                     'nptyping>=2.5.0',
                      'numpy>=1.23.5',
                      'opt_einsum>=3.2.0',
                      'pandas>=1.5.3',

@@ -13,7 +13,6 @@
 # limitations under the License.
 
 from glow.wgr.model_functions import *
-from nptyping import Float
 import pandas as pd
 from pyspark.sql.types import ArrayType, IntegerType, StructType, StructField, StringType, DoubleType
 from typeguard import typechecked
@@ -192,7 +191,7 @@ def reduce_normal_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame) -> 
 
 @typechecked
 def solve_normal_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: pd.DataFrame,
-                     alphas: Dict[str, Float], covdf: pd.DataFrame) -> pd.DataFrame:
+                     alphas: Dict[str, np.float64], covdf: pd.DataFrame) -> pd.DataFrame:
     """
     This function assembles the matrices XtX and XtY for a particular sample_block (where the contribution of that sample_block
     has been omitted) and solves the equation [(XtX + I*alpha)]-1 * XtY = B for a list of alpha values, and returns the
@@ -257,7 +256,7 @@ def solve_normal_eqn(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labe
 
 @typechecked
 def apply_model(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: pd.DataFrame,
-                sample_index: Dict[str, List[str]], alphas: Dict[str, Float],
+                sample_index: Dict[str, List[str]], alphas: Dict[str, np.float64],
                 covdf: pd.DataFrame) -> pd.DataFrame:
     """
     This function takes a block X and a coefficient matrix B and performs the multiplication X*B.  The matrix resulting
@@ -321,7 +320,7 @@ def apply_model(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: 
         cov_matrix = slice_label_rows(covdf, 'all', sample_list, np.array([]))
         X = assemble_block(n_rows, n_cols, pdf[~pdf['values'].isnull()], cov_matrix, np.array([]))
 
-    B = np.row_stack(pdf['coefficients'].array)
+    B = np.vstack(pdf['coefficients'].array)
     XB = X @ B
     mu, sig = XB.mean(axis=0), XB.std(axis=0)
     alpha_names = sorted(alphas.keys())
@@ -347,8 +346,8 @@ def apply_model(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: 
 
 @typechecked
 def score_models(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf: pd.DataFrame,
-                 sample_index: Dict[str, List[str]], alphas: Dict[str, Float], covdf: pd.DataFrame,
-                 maskdf: pd.DataFrame, metric: str) -> pd.DataFrame:
+                 sample_index: Dict[str, List[str]], alphas: Dict[str, np.float64],
+                 covdf: pd.DataFrame, maskdf: pd.DataFrame, metric: str) -> pd.DataFrame:
     """
     Similar to apply_model, this function performs the multiplication X*B for a block X and corresponding coefficient
     matrix B, however it also produces a score for the model, specified by the :metric: parameter.
@@ -413,7 +412,7 @@ def score_models(key: Tuple, key_pattern: List[str], pdf: pd.DataFrame, labeldf:
         cov_matrix = slice_label_rows(covdf, 'all', sample_list, np.array([]))
         X = assemble_block(n_rows, n_cols, pdf[~pdf['values'].isnull()], cov_matrix, row_mask)
 
-    B = np.row_stack(pdf['coefficients'].array)
+    B = np.vstack(pdf['coefficients'].array)
     XB = X @ B
     Y = slice_label_rows(labeldf, label, sample_list, row_mask)
     if metric == 'r2':

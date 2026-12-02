@@ -19,7 +19,6 @@ from pyspark import SparkContext
 from pyspark.sql import DataFrame, Row, SparkSession
 from typeguard import typechecked
 from typing import Any, Dict, List
-from nptyping import Float, NDArray, Shape
 from .ridge_reduction import RidgeReduction
 from .ridge_regression import RidgeRegression
 from .logistic_ridge_regression import LogisticRidgeRegression

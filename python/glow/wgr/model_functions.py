@@ -23,7 +23,7 @@ import pandas as pd
 import pyspark.sql.functions as f
 import scipy.optimize
 import scipy as sp
-from nptyping import Float, Int, NDArray, Shape
+import numpy.typing as npt
 from pyspark.sql import DataFrame, Row
 from pyspark.sql.types import ArrayType, IntegerType, StructType, StructField, StringType, DoubleType
 from pyspark.sql.window import Window
@@ -115,9 +115,9 @@ def parse_header_block_sample_block_label_alpha_name(
 
 
 # @typechecked -- typeguard does not support numpy array
-def assemble_block(n_rows: Int, n_cols: Int, pdf: pd.DataFrame, cov_matrix: NDArray[Shape['*, *'],
-                                                                                    Float],
-                   row_mask: NDArray[Any, Any]) -> NDArray[Any, Float]:
+def assemble_block(n_rows: np.integer, n_cols: np.integer, pdf: pd.DataFrame,
+                   cov_matrix: npt.NDArray[np.float64],
+                   row_mask: npt.NDArray[Any]) -> npt.NDArray[np.float64]:
     """
     Creates a dense n_rows by n_cols matrix from the array of either sparse or dense vectors in the Pandas DataFrame
     corresponding to a group.  This matrix represents a block.
@@ -159,9 +159,9 @@ def assemble_block(n_rows: Int, n_cols: Int, pdf: pd.DataFrame, cov_matrix: NDAr
 
 
 # @typechecked -- typeguard does not support numpy array
-def constrained_logistic_fit(X: NDArray[Any, Float], y: NDArray[Any, Float],
-                             alpha_arr: NDArray[Any, Float], guess: NDArray[Any, Float],
-                             n_cov: Int) -> scipy.optimize.OptimizeResult:
+def constrained_logistic_fit(X: npt.NDArray[np.float64], y: npt.NDArray[np.float64],
+                             alpha_arr: npt.NDArray[np.float64], guess: npt.NDArray[np.float64],
+                             n_cov: np.integer) -> scipy.optimize.OptimizeResult:
     """
     Fits a logistic regression model using design matrix X and binary label y, with ridge penalization specified
     by the penalty parameters in alpha_arr (with one entry per column in X).  The optimization procedure starts from
@@ -202,9 +202,9 @@ def constrained_logistic_fit(X: NDArray[Any, Float], y: NDArray[Any, Float],
 
 # @typechecked -- typeguard does not support numpy array
 def get_irls_pieces(
-    X: NDArray[Any, Float], y: NDArray[Any, Float], alpha_value: Float,
-    beta_cov: NDArray[Any,
-                      Float]) -> (NDArray[Any, Float], NDArray[Any, Float], NDArray[Any, Float]):
+    X: npt.NDArray[np.float64], y: npt.NDArray[np.float64], alpha_value: np.float64,
+    beta_cov: npt.NDArray[np.float64]
+) -> (npt.NDArray[np.float64], npt.NDArray[np.float64], npt.NDArray[np.float64]):
     """
     Fits a logistic regression model logit(p(y|X)) ~ X*beta with L2 shrinkage C = 1/alpha, using scikit-learn.  Returns
     the vector beta, the matrix transpose(X)*diag(p(1-p))*X, and the vector transpose(X)*(y - p), which are the pieces
@@ -248,7 +248,7 @@ def get_irls_pieces(
 
 # @typechecked -- typeguard does not support numpy array
 def slice_label_rows(labeldf: pd.DataFrame, label: str, sample_list: List[str],
-                     row_mask: NDArray[Any, Any]) -> NDArray[Any, Any]:
+                     row_mask: npt.NDArray[Any]) -> npt.NDArray[Any]:
     """
     Selects rows from the Pandas DataFrame of labels corresponding to the samples in a particular sample_block.
 
@@ -271,8 +271,8 @@ def slice_label_rows(labeldf: pd.DataFrame, label: str, sample_list: List[str],
 
 
 @typechecked
-def evaluate_coefficients(pdf: pd.DataFrame, alpha_values: Iterable[Float],
-                          n_cov: int) -> NDArray[Any, Float]:
+def evaluate_coefficients(pdf: pd.DataFrame, alpha_values: Iterable[np.float64],
+                          n_cov: int) -> npt.NDArray[np.float64]:
     """
     Solves the system (XTX + Ia)^-1 * XtY for each of the a values in alphas.  Returns the resulting coefficients.
 
@@ -294,7 +294,8 @@ def evaluate_coefficients(pdf: pd.DataFrame, alpha_values: Iterable[Float],
 
 
 @typechecked
-def irls_one_step(pdf: pd.DataFrame, alpha_value: Float, n_cov: int) -> NDArray[Any, Float]:
+def irls_one_step(pdf: pd.DataFrame, alpha_value: np.float64,
+                  n_cov: int) -> npt.NDArray[np.float64]:
     """
     Performs one step of the IRLS algorithm using the components found in pdf and a value of alpha.
     Returns the resulting coefficient values.  If n_cov > 0, then the first n_cov columns from the design matrix X
@@ -390,7 +391,7 @@ def new_headers(header_block: str, alpha_names: Iterable[str],
 
 
 # @typechecked -- typeguard does not support numpy array
-def r_squared(XB: NDArray[Any, Float], Y: NDArray[Any, Float]) -> NDArray[Shape['*'], Float]:
+def r_squared(XB: npt.NDArray[np.float64], Y: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     """
     Computes the coefficient of determination (R2) metric between the matrix resulting from X*B and the matrix of labels
     Y.
@@ -409,7 +410,7 @@ def r_squared(XB: NDArray[Any, Float], Y: NDArray[Any, Float]) -> NDArray[Shape[
 
 
 # @typechecked -- typeguard does not support numpy array
-def sigmoid(z: NDArray[Any, Float]) -> NDArray[Any, Float]:
+def sigmoid(z: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     """
     Computes the sigmoid function for each element in input z
 
@@ -423,7 +424,7 @@ def sigmoid(z: NDArray[Any, Float]) -> NDArray[Any, Float]:
 
 
 # @typechecked -- typeguard does not support numpy array
-def log_loss(p: NDArray[Any, Float], y: NDArray[Any, Float]) -> NDArray[Any, Float]:
+def log_loss(p: npt.NDArray[np.float64], y: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     """
     Computes the log loss of probability values p and observed binary variable y.
 
@@ -439,7 +440,7 @@ def log_loss(p: NDArray[Any, Float], y: NDArray[Any, Float]) -> NDArray[Any, Flo
 
 
 @typechecked
-def create_alpha_dict(alphas: List[float]) -> Dict[str, Float]:
+def create_alpha_dict(alphas: List[float]) -> Dict[str, np.float64]:
     """
     Creates a mapping to attach string identifiers to alpha values.
 
@@ -456,7 +457,7 @@ def create_alpha_dict(alphas: List[float]) -> Dict[str, Float]:
 
 
 @typechecked
-def generate_alphas(blockdf: DataFrame) -> Dict[str, Float]:
+def generate_alphas(blockdf: DataFrame) -> Dict[str, np.float64]:
     """
     Generates alpha values using a range of heritability values and the number of distinct headers (without labels).
 

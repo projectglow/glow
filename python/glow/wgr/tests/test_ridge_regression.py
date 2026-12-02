@@ -191,7 +191,7 @@ def test_solve_normal_eqn(spark):
         .collect()
     outdf = pd.DataFrame(rows, columns=columns)
 
-    B_lvl = np.row_stack(outdf['coefficients'].to_numpy())
+    B_lvl = np.vstack(outdf['coefficients'].to_numpy())
 
     assert np.allclose(B_lvl, B)
 
@@ -284,7 +284,7 @@ def test_ridge_reducer_fit(spark):
         .select(*columns).collect()
     outdf = pd.DataFrame(rows, columns=columns)
 
-    B_stack = np.row_stack(outdf['coefficients'].to_numpy())
+    B_stack = np.vstack(outdf['coefficients'].to_numpy())
 
     print(B)
     print(B_stack)
@@ -398,7 +398,7 @@ def __calculate_y_hat(X_base, group2ids, testLabel, cov=covdf_empty):
         XB = X_in @ B
         r2 = r_squared(XB, Y_in.reshape(-1, 1))
         r2s.append(r2)
-    r2_mean = np.row_stack(r2s).mean(axis=0)
+    r2_mean = np.vstack(r2s).mean(axis=0)
 
     bestAlpha, bestr2 = sorted(zip(alphaMap.keys(), r2_mean), key=lambda t: -t[1])[0]
 
